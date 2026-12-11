@@ -49,7 +49,24 @@ def parse(html):
         day["lessons"] = [l for l in day["lessons"] if l["subjects"]]
         days.append(day)
     return days
-
+def make_k(days):
+    k = {}
+    for d in days:
+        item, lines = {"day": d["weekday"]}, []
+        for p in range(1, 7):
+            l = next((x for x in d["lessons"] if x["n"] == p), None)
+            txt = "—"
+            if l:
+                txt = " / ".join(l["subjects"])
+                if l["rooms"]:
+                    txt += " • " + ", ".join(l["rooms"])
+            item[f"p{p}"] = txt
+            lines.append(f"{p}. {txt}")
+        while lines and lines[-1].endswith("—"):
+            lines.pop()
+        item["text"] = "\n".join(lines)
+        k["d" + d["date"].replace("-", "")] = item
+    return k
 def main():
     html = urllib.request.urlopen(URL, timeout=30).read().decode("utf-8")
     days = parse(html)
@@ -57,7 +74,7 @@ def main():
         sys.exit("Расписание не найдено")
     bells = json.load(open("bells.json", encoding="utf-8"))
     data = {"group": GROUP, "updated": datetime.now(timezone.utc).isoformat(),
-            "bells": bells, "days": days}
+            "bells": bells, "k": make_k(days), "days": days}
     os.makedirs("docs", exist_ok=True)
     json.dump(data, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"OK: {len(days)} дней")
